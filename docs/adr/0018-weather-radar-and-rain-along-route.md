@@ -1,6 +1,6 @@
 # ADR-0018: Weather radar overlay and rain along the route
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-01; verified sources below)
 - **Date:** 2026-11-27
 - **Deciders:** @balditommaso, @lorenzopieri99
 - **Tracking:** aret-app/aret-docs#31 · implementation aret-app/aret-backend#26, aret-app/aret-backend#27,
@@ -42,9 +42,9 @@ Two pieces of data are needed:
 
 ## Decision
 - **Free sources only for now:**
-  - **Radar:** the **Protezione Civile mosaic** if its licence and access check out, otherwise
-    **RainViewer**. Compare both over the Apuane first: radar beams are blocked by mountain ridges, so
-    coverage there matters more than anywhere.
+  - **Radar:** the **Protezione Civile mosaic (Radar-DPC)**, product **SRI** (surface rainfall intensity,
+    radar combined with ~3,000 rain gauges), from its public **WMTS tile service**. Its licence and access
+    checked out (below); RainViewer is no longer needed.
   - **Forecast:** **Open-Meteo**. Aret is free and open source, so the non-commercial tier fits; if Aret
     ever earns money, revisit this ADR.
 - **Fetched by the backend on a schedule, never by each phone**, as in ADR-0017:
@@ -59,15 +59,42 @@ Two pieces of data are needed:
   dry"**. Summer storms in the Apennines form within minutes, and no forecast can rule them out.
 - **Credit** to every source, shown wherever its data appears.
 
-## Open items (aret-app/aret-backend#26)
-- Protezione Civile radar: licence (CC BY-SA 4.0?), legitimate download method, format and projection.
-- RainViewer: whether caching and serving its tiles through our CDN fits its terms; whether nowcast
-  returns.
-- Open-Meteo: model used for Italy, data licence and credit, expected calls per day.
-- Radar quality over the Apuane and Garfagnana for both radars, on a few rainy days.
+## Verified (2026-12-01, aret-app/aret-backend#26)
+- **Radar-DPC** (documentation: https://dpc-radar.readthedocs.io):
+  - **Licence:** CC BY-SA. Copying, changing and **commercial use** allowed, crediting "Radar-DPC" and
+    sharing derived works alike. Our tiles are passed on unchanged with the credit.
+  - **Access:** the public WMTS (`radar-geowebcache.protezionecivile.it/service/wmts`, layers `radar:sri`,
+    `radar:vmi`, …, Web Mercator `EPSG:900913`, 256-pixel PNG, rows from the north like any web map)
+    answers plain requests with an honest user agent. It serves **only the latest picture** (no time
+    parameter), so weather-svc keeps the history itself.
+  - The raw GeoTIFFs (mm/h values, exact product times) come from a REST API plus a websocket that
+    announces new products. Its documentation asks every request to carry `origin:
+    https://radar.protezionecivile.it`, which reads as the web app's own key. We don't use it for now:
+    the overlay doesn't need raw values. If we do later (e.g. our own nowcast), ask the Department first.
+  - Fetch cost: 12 tiles (zoom 5–8 over the pilot region, ~2–3 KB each) every 5 minutes.
+- **RainViewer:** not used. Since 1 January 2026 its free tier stops at zoom 7, has one colour scheme and no
+  nowcast, and is for "personal, educational and small-scale community use".
+- **Open-Meteo:** data **CC BY 4.0** ("Weather data by Open-Meteo.com", with a link); the API is free for
+  non-commercial use under 10,000 calls a day (5,000 an hour, 600 a minute). A multi-point request counts one
+  call per point.
+  - The models covering Italy (ItaliaMeteo ICON-2I, ICON-D2, AROME) compute **hourly** values, so answers are
+    hourly: 15-minute steps would only be interpolation. ICON-2I runs twice a day, the others every 3 hours.
+  - Our use: a 0.1° grid (~300 points) every 3 hours = ~2,400 calls a day.
+  - `precipitation_probability` comes from ensemble models (~25 km), so it's a regional chance, not a
+    point one.
+
+## Still open
+- **Radar quality over the Apuane and Garfagnana** on rainy days: ridges block radar beams. SRI blends rain
+  gauges, which helps; compare with the gauges on a few rainy days.
+- **Frame times:** the WMTS doesn't say when the shown picture was taken, so frames carry the time we
+  fetched them (on the 5-minute step); the radar runs a few minutes behind.
 
 ## Consequences
-- A new backend service, weather-svc, with a fetcher on a schedule and a cache, like the map pipeline.
+- A new backend service, **weather-svc** (aret-app/aret-backend#26, #27): fetchers on a schedule and an
+  in-memory cache, no database. `GET /v1/radar` (frames of the last 2 h as map tiles), `GET /v1/forecast`
+  (hourly rain at a place), `POST /v1/route` (arrival every 500 m at the hiker's pace, the forecast there,
+  `rain_likely_from` at a chance of 50 % or more, `storm_risk_from` from WMO codes 95–99; times and distances
+  scaled to the route card's when sent). No field ever says "dry".
 - The app gets a radar overlay and a route rain warning (aret-app/aret-ios#19).
 - No cost for the alpha. A cost appears only if Aret becomes commercial (Open-Meteo's paid plan) or if we
   need an uptime guarantee.
