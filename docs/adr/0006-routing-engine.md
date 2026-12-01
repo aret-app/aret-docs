@@ -40,8 +40,10 @@ start in ~2 minutes for the pilot region.
 - **Planning lives in places-svc for now** (`POST /v1/plan`, `/v1/plan/gpx`), not a separate
   `planner-svc` (spec §3), because it reuses places-svc's landmarks, terrain tiles and the tour detail card.
   Split it into `planner-svc` when saved tours arrive.
-- **Difficulty:** `max_sac` 1–6 per request, default **T3** (demanding mountain hiking); stretches
-  without a grade are shown as `road`, `track` or `path`, never assumed easy.
+- **Difficulty:** **no limit by default** (amended 2026-12-01, Tommaso): like tolls in a car
+  navigator, the hiker may choose to avoid paths harder than a SAC grade (`max_sac` 1–5); the answer
+  always gives the hardest grade met. Stretches without a grade are shown as `road`, `track` or
+  `path`, never assumed easy.
 - **Elevation and times:** our TINITALY terrain tiles and DIN 33466, as for the catalogue and the tours,
   not Valhalla's own 30 m model or its walking times, so the numbers match.
 - **Round trip:** the way back is Valhalla's alternative sharing the least of the way out.
