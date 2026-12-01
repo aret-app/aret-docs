@@ -1,6 +1,6 @@
 # ADR-0006: Routing engine — Valhalla
 
-- **Status:** Proposed (Tommaso chose to plan over every path now, 2026-12-01; Lorenzo to confirm)
+- **Status:** Accepted (2026-12-01)
 - **Date:** 2026-12-01
 - **Deciders:** @balditommaso, @lorenzopieri99
 - **Tracking:** aret-app/aret-docs#7
@@ -32,7 +32,7 @@ We don't write a routing engine ourselves (spec §5.2).
 4. **OSRM** (BSD-2, C++): very fast, but built for cars; one graph per profile and no per-request
    difficulty limit.
 
-## Decision (proposed)
+## Decision
 **Valhalla 3.9.3**, as the `routing` service of the backend stack, built from aret-maps' cut of the
 pilot region (`scripts/build-routing.sh`, every path, track and road; ~144 MB). Its graph builds on first
 start in ~2 minutes for the pilot region.
@@ -53,6 +53,9 @@ start in ~2 minutes for the pilot region.
   server (aret-infra).
 - **Implementation:** aret-app/aret-maps (routing extract) and aret-app/aret-backend (routing service,
   plan API, console planner) PRs of 2026-12-01.
+- **On the device (open):** Valhalla can route offline on the phone from the same graph, but it's
+  heavier to embed on iOS than on a server. The team accepts the engine and will work out how to run
+  it smoothly on the device (graph size per region, memory, battery) when offline planning is built.
 - **Later:**
   - iOS planner (aret-ios);
   - offline routing on the device with Valhalla's tiles;
