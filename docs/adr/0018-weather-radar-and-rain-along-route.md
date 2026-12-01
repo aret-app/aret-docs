@@ -58,6 +58,17 @@ Two pieces of data are needed:
 - **Wording is a safety rule:** "rain likely", "storm risk", with the forecast's time; **never "you'll stay
   dry"**. Summer storms in the Apennines form within minutes, and no forecast can rule them out.
 - **Credit** to every source, shown wherever its data appears.
+- **Radar colours (2026-12-01):** one blue scale, light blue for drizzle to deep blue for downpours and violet
+  above 100 mm/h. weather-svc reads the rain rate back from Radar-DPC's colours and repaints the tiles
+  ("colours adapted by Aret", allowed by CC BY-SA); the legend is in the API answer (aret-app/aret-backend#47).
+- **No lightning layer (decided 2026-12-01):** there is no free source we may use.
+  - Radar-DPC's lightning map (Aeronautica Militare, LAMPINET) is not in its public services.
+  - Blitzortung prohibits commercial use, gives data only to station operators, and says its data is not
+    for protecting life.
+  - EUMETSAT's Lightning Imager (MTG) is not free for us.
+  - Commercial providers cost money.
+  Thunderstorms stay covered by the forecast (`storm_risk_from`, WMO codes 95–99). Revisit if a free source
+  appears.
 
 ## Verified (2026-12-01, aret-app/aret-backend#26)
 - **Radar-DPC** (documentation: https://dpc-radar.readthedocs.io):
