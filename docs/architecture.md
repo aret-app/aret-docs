@@ -388,6 +388,8 @@ CREATE INDEX ON tracks.changes (owner_id, seq);
 
 The mobile device is the biggest source of eventual consistency (it can be offline for days), so sync is a first-class design element.
 
+> **Recorded tracks use a simpler protocol (ADR-0023).** The phone records offline and, only with the hiker's consent, appends points to the track in batches: FIFO, at most 500 points, one at a time, idempotent (`POST /v1/tracks/{id}/points`). A `completed` flag closes a hike, and a not-completed one can be resumed. The generic push/pull below remains the design for editable data (titles, notes, visibility) when it arrives.
+
 ```mermaid
 sequenceDiagram
   participant L as Local DB (outbox)
@@ -450,7 +452,7 @@ Location traces are personal data and can reveal home, work, health and habits. 
 
 | GDPR requirement | Implementation |
 |---|---|
-| Lawful basis (Art. 6) | Contract for core service; **explicit opt-in consent** for optional processing (analytics, public sharing). |
+| Lawful basis (Art. 6) | Contract for core service; **explicit opt-in consent** for optional processing (analytics, public sharing) and for **syncing recorded tracks to the account** (asked once, switch in Profilo; without it tracks stay on the phone, ADR-0023). |
 | Special category data (Art. 9) | Heart rate / health data → explicit consent, kept on device by default. |
 | Data minimisation | Collect only email + a public username (ADR-0021; identity-svc never receives the email) + what's needed; no IP logs beyond 7–14 days; no ad/analytics SDKs (or self-hosted, cookieless analytics only). |
 | Privacy by default (Art. 25) | Tracks **private** by default; **privacy zones** hide start/end near home; EXIF GPS stripped from photos. |
@@ -641,6 +643,12 @@ One **organization-level GitHub Project** ("Aret Roadmap") collects issues from 
 ---
 
 ## 17. Implementation status (for AI agents and new contributors)
+
+> **2026-12-20: this section is behind.** Since 12-02:
+> - **Production** runs on one netcup VPS (2 vCPU, 4 GB): all of Italy, behind a Cloudflare tunnel, with pull-based deploys every 15 min (aret-infra `server/auto-deploy.sh`). Cloudflare Pages is no longer used: maps come from GitHub Releases through places-svc.
+> - **Recording, sync and weather** follow ADR-0023: live tracks, breaks, resume, consented FIFO batch sync, rain recomputed on the phone.
+>
+> The tables below still describe the pilot-region setup of early December. A full refresh is pending.
 
 *Last updated 2026-12-02 (OpenAPI contract, account deletion grace period, usernames, Valhalla accepted, weather-svc, Flutter client; the backend's test console removed, the app does what it did). Read this before changing code: it records what exists, where, and the
 pitfalls already solved. Keep it current when you change any of it.*
