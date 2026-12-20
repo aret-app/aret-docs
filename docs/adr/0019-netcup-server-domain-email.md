@@ -1,6 +1,6 @@
 # ADR-0019: Beta server, map tiles, domain and email at netcup
 
-- **Status:** Proposed
+- **Status:** Accepted, as amended by "Outcome" below (2026-12-20)
 - **Date:** 2026-12-01
 - **Deciders:** @balditommaso, @lorenzopieri99
 - **Tracking:** aret-app/aret-docs#36
@@ -87,6 +87,30 @@ the server.
 **This amends ADR-0005:** "PMTiles on R2 when we outgrow Pages" becomes "PMTiles on our netcup server
 behind Cloudflare's free proxy". **It also answers ADR-0012**: hosting in the EU (pick an EU data centre when
 ordering, and sign netcup's data processing agreement).
+
+## Outcome (2026-12-20)
+What was built differs from the proposal on tiles and deploys. Where they disagree, this section wins.
+
+- **Server:** one netcup VPS, 2 vCPU, 4 GB, 80 GB, Debian 13, in the EU. netcup's data processing
+  agreement was signed on 2026-12-19. It runs the whole Compose stack, including Valhalla (profile
+  `routing`). Setup and hardening: aret-infra `server/harden.sh`. Firewall: only SSH is open, with keys
+  only.
+- **Network:** a **Cloudflare Tunnel** (`aret-production`, Zero Trust free). `api.aret.dev` → the
+  gateway; `status.aret.dev` → Beszel behind Cloudflare Access. The server has no open HTTP port, so it
+  needs no Caddy TLS on the internet.
+- **Tiles and data: Cloudflare Pages is no longer used.** Basemap, routes, relief, the catalogue and
+  Valhalla's graph for all of Italy are built on GitHub Actions in aret-maps, as **GitHub Releases**.
+  The server pulls them with aret-infra `server/fetch-maps.sh`, which checks their SHA-256. The tiles
+  are served by our API, signed in like every other call (aret-app `CLAUDE.md`).
+  **No PMTiles tile server**, and **no SSH deploy key on GitHub**: the server pulls everything itself.
+- **Deploys:** pull-based every 15 minutes (aret-infra `server/auto-deploy.sh`). Images are built on
+  GitHub and published to GHCR; a failed deploy opens a GitHub issue.
+- **Backups:** age-encrypted every night on the server. Another machine pulls them and keeps 14
+  nights; the private key is kept offline (aret-infra README, "Backups"). There are no netcup snapshots.
+- **Monitoring:** Beszel on the server. A watcher outside the server is still to do.
+- **Domain:** `aret.dev`, with its DNS at Cloudflare.
+- **Email: not done yet** (aret-infra#5). Sign-up is closed (`ARET_SIGNUP_OPEN=false`) until Kratos can
+  send verification and recovery emails.
 
 ## Consequences
 - **Cost: €8.55/month** (VPS Lite 1 €5.86 + Webhosting 1000 €2.69), within the €10 budget; paid by
