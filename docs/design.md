@@ -6,7 +6,7 @@ READMEs; git history keeps the old spec and ADRs.
 ## 1. Purpose and principles
 - **A hiking app for Italy:** maps, tours, route planning, rain along the way, recording.
 - **Privacy first:** personal data leaves the phone only with consent; no ads or trackers; no hiker's
-  request reaches a third party.
+  position or identity reaches a third party.
 - **Works offline in the mountains:** recording needs no signal; losing signal never signs the hiker out.
 - **Numbers and data only:** cards show measured values, never generated text; nothing we can't vouch for.
 - **Open data and open source:** OpenStreetMap and public datasets; MPL-2.0 app, AGPL-3.0 backend.
@@ -38,12 +38,15 @@ READMEs; git history keeps the old spec and ADRs.
   `SHA256SUMS`: `italy-*` monthly (basemap PMTiles, Valhalla graph), `routes-*` weekly (route PMTiles,
   route and place catalogue; not published if routes drop over 10 %), `terrain-*` by hand.
 - **The server pulls them** nightly and restarts only what reads them.
-- **Weather is fetched on a schedule for the whole area**, never per request, with a hard daily call
-  cap: the sources' load never grows with the number of hikers.
+- **Weather:** radar and alerts are fetched on a schedule for the whole area. Forecasts only for the
+  7 km cells hikers' routes cross (every place within 5 km of its cell's centre, the only thing
+  Open-Meteo sees), kept 3 hours and refreshed while asked for, under hard caps per day, hour and
+  minute counted before sending: the free tier can never be exceeded.
 
 ## 4. Product decisions
 - **An account is required** for everything, tiles included; each service checks the JWT itself.
-- **Weather wording is a safety rule:** "rain likely", "storm risk"; never a promise of dry weather.
+- **Weather wording is a safety rule:** "rain likely", "storm risk"; never a promise of dry weather;
+  an unavailable or outdated forecast says so, never "no rain".
   Arrival times use the standard CAI pace (DIN 33466 times), never a personal one.
 - **No springs or drinking water:** we can't vouch that a source exists or is safe.
 - **Tours never bridge gaps:** routes join only at shared OpenStreetMap nodes; difficulty comes only from
