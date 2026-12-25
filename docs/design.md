@@ -47,7 +47,9 @@ READMEs; git history keeps the old spec and ADRs.
 - **An account is required** for everything, tiles included; each service checks the JWT itself.
 - **Weather wording is a safety rule:** "rain likely", "storm risk"; never a promise of dry weather;
   an unavailable or outdated forecast says so, never "no rain".
-  Arrival times use the standard CAI pace (DIN 33466 times), never a personal one.
+  Arrival times use the standard CAI pace (DIN 33466 times), never a personal one. Departure
+  suggestions are experimental, dev builds only (`ARET_WEATHER_ADVICE`), and always say they are only
+  a suggestion (aret-app `lib/features/weather/WEATHER_POLICY.md`).
 - **No springs or drinking water:** we can't vouch that a source exists or is safe.
 - **Tours never bridge gaps:** routes join only at shared OpenStreetMap nodes; difficulty comes only from
   tags. For a place no tour reaches, the app offers the tours that come closest, with the distance left.
